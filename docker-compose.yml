@@ -1,0 +1,109 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: cx-postgres
+    environment:
+      POSTGRES_USER: cx_user
+      POSTGRES_PASSWORD: cx@123
+      POSTGRES_DB: retail_ops
+    ports:
+      - "5432:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+      - "-c"
+      - "max_wal_senders=4"
+      - "-c"
+      - "max_replication_slots=4"
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cx_user -d retail_ops"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cx-lakehouse-net
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: cx-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:29093"
+      KAFKA_LISTENERS: "PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    networks:
+      - cx-lakehouse-net
+
+  debezium:
+    image: quay.io/debezium/connect:2.5
+    container_name: cx-debezium
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: "kafka:29092"
+      GROUP_ID: "1"
+      CONFIG_STORAGE_TOPIC: "debezium_connect_configs"
+      OFFSET_STORAGE_TOPIC: "debezium_connect_offsets"
+      STATUS_STORAGE_TOPIC: "debezium_connect_statuses"
+    networks:
+      - cx-lakehouse-net
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: cx-minio
+    ports:
+      - "9000:9000"   # S3 API endpoint for PySpark / DuckDB
+      - "9001:9001"   # Web UI console
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: cx_minio@123
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - cx-lakehouse-net
+
+  minio-init:
+    image: curlimages/curl:latest
+    container_name: cx-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until curl -sf http://minio:9000/minio/health/live; do sleep 2; done;
+      curl -sf --aws-sigv4 'aws:amz:us-east-1:s3' --user 'minioadmin:minioadmin' -X PUT http://minio:9000/lakehouse || true;
+      exit 0;
+      "
+    networks:
+      - cx-lakehouse-net
+
+networks:
+  cx-lakehouse-net:
+    driver: bridge
+
+volumes:
+  minio-data:

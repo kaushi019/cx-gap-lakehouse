@@ -1,0 +1,21 @@
+{
+  "name": "retail-ops-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "cx_user",
+    "database.password": "cx@123",
+    "database.dbname": "retail_ops",
+    "topic.prefix": "ops",
+    "table.include.list": "public.orders,public.shipments",
+    "plugin.name": "pgoutput",
+    "slot.name": "debezium_ops_slot",
+    "decimal.handling.mode": "double",
+    "time.precision.mode": "connect",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}
