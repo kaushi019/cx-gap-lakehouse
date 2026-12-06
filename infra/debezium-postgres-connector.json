@@ -5,7 +5,7 @@
     "database.hostname": "postgres",
     "database.port": "5432",
     "database.user": "cx_user",
-    "database.password": "cx_%$#&%$@_123",
+    "database.password": "cx_%$#dsgahGydzxGfsd&%$@_123",
     "database.dbname": "retail_ops",
     "topic.prefix": "ops",
     "table.include.list": "public.orders,public.shipments",

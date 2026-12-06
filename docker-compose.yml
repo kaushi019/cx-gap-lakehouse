@@ -4,7 +4,7 @@ services:
     container_name: cx-postgres
     environment:
       POSTGRES_USER: cx_user
-      POSTGRES_PASSWORD: cx_%$#&%$@_123
+      POSTGRES_PASSWORD: cx_%$#dsgahGydzxGfsd&%$@_123
       POSTGRES_DB: retail_ops
     ports:
       - "5432:5432"
@@ -80,7 +80,7 @@ services:
       - "9001:9001"   # Web UI console
     environment:
       MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: cx_minio_%$#&%$@_123
+      MINIO_ROOT_PASSWORD: cx_minio_%$#sdvygfzYhsjgdnFG&%$@_123
     volumes:
       - minio-data:/data
     command: server /data --console-address ":9001"
