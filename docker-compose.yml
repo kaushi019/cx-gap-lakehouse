@@ -3,9 +3,9 @@ services:
     image: postgres:16
     container_name: cx-postgres
     environment:
-      POSTGRES_USER: cx_user
-      POSTGRES_PASSWORD: cx_%$#dsgahGydzxGfsd&%$@_123
-      POSTGRES_DB: retail_ops
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     command:
@@ -19,7 +19,7 @@ services:
     volumes:
       - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cx_user -d retail_ops"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -69,6 +69,11 @@ services:
       CONFIG_STORAGE_TOPIC: "debezium_connect_configs"
       OFFSET_STORAGE_TOPIC: "debezium_connect_offsets"
       STATUS_STORAGE_TOPIC: "debezium_connect_statuses"
+      CONNECT_CONFIG_PROVIDERS: "env"
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: "org.apache.kafka.common.config.provider.EnvVarConfigProvider"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     networks:
       - cx-lakehouse-net
 
@@ -79,8 +84,8 @@ services:
       - "9000:9000"   # S3 API endpoint for PySpark / DuckDB
       - "9001:9001"   # Web UI console
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: cx_minio_%$#sdvygfzYhsjgdnFG&%$@_123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - minio-data:/data
     command: server /data --console-address ":9001"
@@ -95,7 +100,7 @@ services:
     entrypoint: >
       /bin/sh -c "
       until curl -sf http://minio:9000/minio/health/live; do sleep 2; done;
-      curl -sf --aws-sigv4 'aws:amz:us-east-1:s3' --user 'minioadmin:minioadmin' -X PUT http://minio:9000/lakehouse || true;
+      curl -sf --aws-sigv4 'aws:amz:us-east-1:s3' --user '${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}' -X PUT http://minio:9000/lakehouse || true;
       exit 0;
       "
     networks:
