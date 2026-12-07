@@ -105,6 +105,24 @@ services:
       "
     networks:
       - cx-lakehouse-net
+    
+  spark:
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    container_name: cx-spark
+    depends_on:
+      - kafka
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - ./src:/opt/spark/work-dir/src
+      - spark-ivy:/tmp/.ivy2
+    command: ["sleep", "infinity"]
+    networks:
+      - cx-lakehouse-net
 
 networks:
   cx-lakehouse-net:
@@ -112,3 +130,4 @@ networks:
 
 volumes:
   minio-data:
+  spark-ivy:

@@ -1,0 +1,11 @@
+FROM apache/spark:3.5.3-python3
+
+USER root
+
+RUN pip install --no-cache-dir delta-spark==3.2.1
+
+RUN mkdir -p /opt/spark/work-dir /tmp/.ivy2 && \
+    chown -R spark:spark /opt/spark/work-dir /tmp/.ivy2
+
+USER spark
+WORKDIR /opt/spark/work-dir
